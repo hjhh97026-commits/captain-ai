@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAPTAIN AI - Creative Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090d18;color:#f5f6ff;font-family:Arial,sans-serif}
+header{padding:22px 6%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #252c40}
+.logo{font-size:25px;font-weight:900;letter-spacing:2px}
+.logo span{color:#9874ff}
+main{max-width:900px;margin:35px auto;padding:20px}
+h1{font-size:34px;margin-bottom:8px}
+.sub{color:#929bb0;margin-bottom:30px}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tool{background:#151c2d;border:1px solid #303950;border-radius:15px;padding:19px 12px;cursor:pointer;color:white;text-align:center;font-size:15px}
+.tool.active{border-color:#9977ff;background:#211b3b}
+.tool b{display:block;margin-top:10px}
+.panel{margin-top:22px;background:#131a2a;border:1px solid #303950;border-radius:18px;padding:22px}
+.upload{border:2px dashed #48516c;border-radius:14px;padding:35px 12px;text-align:center;color:#aab3c7;cursor:pointer}
+.upload input{display:none}
+.preview{width:100%;max-height:300px;object-fit:contain;margin-top:15px;border-radius:12px;display:none}
+textarea{width:100%;margin-top:15px;background:#0b1120;border:1px solid #343e58;border-radius:12px;padding:15px;color:white;min-height:110px;font-size:15px;resize:vertical}
+select{background:#0b1120;color:white;border:1px solid #343e58;border-radius:9px;padding:12px;margin-top:12px;width:100%}
+button{background:#8863f7;color:white;border:0;border-radius:11px;padding:15px;font-size:16px;font-weight:bold;width:100%;margin-top:16px;cursor:pointer}
+.note{color:#8993a9;font-size:12px;line-height:1.6;margin-top:18px}
+footer{text-align:center;color:#68738a;padding:30px;font-size:12px}
+@media(max-width:550px){main{margin:15px auto;padding:15px}h1{font-size:28px}.tools{gap:7px}.tool{padding:15px 5px;font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">CAPTAIN <span>AI</span></div>
+<div>✦ AI STUDIO</div>
+</header>
+<main>
+<h1>Your AI Creative Studio</h1>
+<p class="sub">Create, edit and extend your videos.</p>
+
+<div class="tools">
+<button class="tool active" onclick="choose('video',this)">🎬<b>Image to Video</b></button>
+<button class="tool" onclick="choose('edit',this)">✨<b>Image Editor</b></button>
+<button class="tool" onclick="choose('extend',this)">🎞️<b>Video Extend</b></button>
+</div>
+
+<section class="panel">
+<h3 id="heading">Image to Video</h3>
+<label class="upload">
+<input type="file" id="file" accept="image/*,video/*" onchange="previewFile()">
+<div id="uploadText">📁<br><br>Choose your image or video<br><small>Tap to upload</small></div>
+<img id="preview" class="preview">
+<video id="videoPreview" class="preview" controls></video>
+</label>
+
+<textarea id="prompt" placeholder="Describe what you want the AI to create..."></textarea>
+
+<label>Quality</label>
+<select id="quality">
+<option>Standard</option>
+<option>High Quality</option>
+<option>Ultra Quality</option>
+</select>
+
+<label>Video duration</label>
+<select id="duration">
+<option>5 seconds</option>
+<option>10 seconds</option>
+<option>15 seconds</option>
+</select>
+
+<button onclick="start()">Start Creating ✨</button>
+<p class="note" id="status">Upload a file and describe your creation. AI generation will be connected in the next development stage.</p>
+</section>
+</main>
+<footer>CAPTAIN AI © 2026 — Your Personal Creative Studio</footer>
+
+<script>
+let mode='video';
+function choose(type,el){
+mode=type;
+document.querySelectorAll('.tool').forEach(x=>x.classList.remove('active'));
+el.classList.add('active');
+document.getElementById('heading').textContent=
+type==='video'?'Image to Video':type==='edit'?'AI Image Editor':'Video Extender';
+document.getElementById('file').accept=type==='extend'?'video/*':'image/*';
+document.getElementById('status').textContent='Upload your file and describe your creation.';
+document.getElementById('preview').style.display='none';
+document.getElementById('videoPreview').style.display='none';
+document.getElementById('file').value='';
+}
+function previewFile(){
+const f=document.getElementById('file').files[0];
+if(!f)return;
+const url=URL.createObjectURL(f);
+const img=document.getElementById('preview');
+const vid=document.getElementById('videoPreview');
+img.style.display='none';vid.style.display='none';
+if(f.type.startsWith('video/')){
+vid.src=url;vid.style.display='block';
+}else{
+img.src=url;img.style.display='block';
+}
+document.getElementById('uploadText').textContent=f.name;
+}
+function start(){
+document.getElementById('status').textContent=
+'Interface ready. AI engine connection is required before generation.';
+}
+</script>
+</body>
+</html>
