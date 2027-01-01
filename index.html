@@ -19,13 +19,15 @@ h1{font-size:34px;margin-bottom:8px}
 .tool.active{border-color:#9977ff;background:#211b3b}
 .tool b{display:block;margin-top:10px}
 .panel{margin-top:22px;background:#131a2a;border:1px solid #303950;border-radius:18px;padding:22px}
-.upload{border:2px dashed #48516c;border-radius:14px;padding:35px 12px;text-align:center;color:#aab3c7;cursor:pointer}
+.upload{border:2px dashed #48516c;border-radius:14px;padding:35px 12px;text-align:center;color:#aab3c7;cursor:pointer;display:block}
 .upload input{display:none}
 .preview{width:100%;max-height:300px;object-fit:contain;margin-top:15px;border-radius:12px;display:none}
 textarea{width:100%;margin-top:15px;background:#0b1120;border:1px solid #343e58;border-radius:12px;padding:15px;color:white;min-height:110px;font-size:15px;resize:vertical}
 select{background:#0b1120;color:white;border:1px solid #343e58;border-radius:9px;padding:12px;margin-top:12px;width:100%}
 button{background:#8863f7;color:white;border:0;border-radius:11px;padding:15px;font-size:16px;font-weight:bold;width:100%;margin-top:16px;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
 .note{color:#8993a9;font-size:12px;line-height:1.6;margin-top:18px}
+#result{display:none;width:100%;max-height:400px;margin-top:18px;border-radius:12px;background:#000}
 footer{text-align:center;color:#68738a;padding:30px;font-size:12px}
 @media(max-width:550px){main{margin:15px auto;padding:15px}h1{font-size:28px}.tools{gap:7px}.tool{padding:15px 5px;font-size:12px}}
 </style>
@@ -35,6 +37,7 @@ footer{text-align:center;color:#68738a;padding:30px;font-size:12px}
 <div class="logo">CAPTAIN <span>AI</span></div>
 <div>✦ AI STUDIO</div>
 </header>
+
 <main>
 <h1>Your AI Creative Studio</h1>
 <p class="sub">Create, edit and extend your videos.</p>
@@ -47,9 +50,10 @@ footer{text-align:center;color:#68738a;padding:30px;font-size:12px}
 
 <section class="panel">
 <h3 id="heading">Image to Video</h3>
+
 <label class="upload">
-<input type="file" id="file" accept="image/*,video/*" onchange="previewFile()">
-<div id="uploadText">📁<br><br>Choose your image or video<br><small>Tap to upload</small></div>
+<input type="file" id="file" accept="image/*" onchange="previewFile()">
+<div id="uploadText">📁<br><br>Choose your image<br><small>Tap to upload</small></div>
 <img id="preview" class="preview">
 <video id="videoPreview" class="preview" controls></video>
 </label>
@@ -65,48 +69,221 @@ footer{text-align:center;color:#68738a;padding:30px;font-size:12px}
 
 <label>Video duration</label>
 <select id="duration">
-<option>5 seconds</option>
-<option>10 seconds</option>
-<option>15 seconds</option>
+<option value="5">5 seconds</option>
+<option value="10">10 seconds</option>
 </select>
 
-<button onclick="start()">Start Creating ✨</button>
-<p class="note" id="status">Upload a file and describe your creation. AI generation will be connected in the next development stage.</p>
+<button id="createBtn" onclick="start()">Start Creating ✨</button>
+
+<p class="note" id="status">Upload an image and describe your creation.</p>
+
+<video id="result" controls playsinline></video>
 </section>
 </main>
+
 <footer>CAPTAIN AI © 2026 — Your Personal Creative Studio</footer>
 
 <script>
-let mode='video';
+const API = "https://captain-ai-engine.hejap739.workers.dev";
+
+let mode = 'video';
+let busy = false;
+
 function choose(type,el){
+if(busy)return;
+
 mode=type;
+
 document.querySelectorAll('.tool').forEach(x=>x.classList.remove('active'));
 el.classList.add('active');
-document.getElementById('heading').textContent=
-type==='video'?'Image to Video':type==='edit'?'AI Image Editor':'Video Extender';
-document.getElementById('file').accept=type==='extend'?'video/*':'image/*';
-document.getElementById('status').textContent='Upload your file and describe your creation.';
+
+document.getElementById('heading').textContent =
+type==='video'?'Image to Video':
+type==='edit'?'AI Image Editor':'Video Extender';
+
+const file=document.getElementById('file');
+file.accept=type==='extend'?'video/*':'image/*';
+
+document.getElementById('uploadText').innerHTML =
+type==='extend'?'📁<br><br>Choose your video<br><small>Tap to upload</small>':
+'📁<br><br>Choose your image<br><small>Tap to upload</small>';
+
 document.getElementById('preview').style.display='none';
 document.getElementById('videoPreview').style.display='none';
-document.getElementById('file').value='';
+document.getElementById('result').style.display='none';
+document.getElementById('result').removeAttribute('src');
+
+file.value='';
+
+document.getElementById('status').textContent =
+type==='video'?'Upload an image and describe your creation.':
+'This tool is not connected yet. Image to Video is available.';
 }
+
 function previewFile(){
 const f=document.getElementById('file').files[0];
 if(!f)return;
+
 const url=URL.createObjectURL(f);
 const img=document.getElementById('preview');
 const vid=document.getElementById('videoPreview');
-img.style.display='none';vid.style.display='none';
+
+img.style.display='none';
+vid.style.display='none';
+
 if(f.type.startsWith('video/')){
-vid.src=url;vid.style.display='block';
+vid.src=url;
+vid.style.display='block';
 }else{
-img.src=url;img.style.display='block';
+img.src=url;
+img.style.display='block';
 }
+
 document.getElementById('uploadText').textContent=f.name;
 }
-function start(){
-document.getElementById('status').textContent=
-'Interface ready. AI engine connection is required before generation.';
+
+function getVideoUrl(output){
+if(typeof output==='string')return output;
+
+if(Array.isArray(output)){
+for(const item of output){
+const found=getVideoUrl(item);
+if(found)return found;
+}
+}
+
+if(output && typeof output==='object'){
+return output.url || output.video || output.uri || '';
+}
+
+return '';
+}
+
+async function start(){
+if(busy)return;
+
+const status=document.getElementById('status');
+const btn=document.getElementById('createBtn');
+const file=document.getElementById('file').files[0];
+const prompt=document.getElementById('prompt').value.trim();
+const duration=document.getElementById('duration').value;
+
+if(mode!=='video'){
+status.textContent='This tool is not connected yet. Please use Image to Video.';
+return;
+}
+
+if(!file){
+status.textContent='Please upload an image first.';
+return;
+}
+
+if(!file.type.startsWith('image/')){
+status.textContent='Please select an image file.';
+return;
+}
+
+if(file.size>4*1024*1024){
+status.textContent='Image is too large. Maximum size is 4 MB.';
+return;
+}
+
+if(!prompt){
+status.textContent='Please describe the video you want to create.';
+return;
+}
+
+busy=true;
+btn.disabled=true;
+btn.textContent='Generating...';
+
+const result=document.getElementById('result');
+result.style.display='none';
+result.removeAttribute('src');
+
+try{
+status.textContent='Uploading image and starting AI generation...';
+
+const form=new FormData();
+form.append('image',file);
+form.append('prompt',prompt);
+form.append('duration',duration);
+
+const response=await fetch(API+'/generate',{
+method:'POST',
+body:form
+});
+
+const data=await response.json();
+
+if(!response.ok){
+throw new Error(data.error || data.message || 'Could not start generation.');
+}
+
+const predictionId=data.id || data.prediction?.id || data.prediction_id;
+
+if(!predictionId){
+throw new Error(data.error || 'The AI engine did not return a prediction ID.');
+}
+
+status.textContent='AI is creating your video. Please wait...';
+
+const started=Date.now();
+let finished=false;
+
+while(Date.now()-started<15*60*1000){
+
+await new Promise(resolve=>setTimeout(resolve,5000));
+
+const check=await fetch(
+API+'/status?id='+encodeURIComponent(predictionId)
+);
+
+const info=await check.json();
+
+if(!check.ok){
+throw new Error(info.error || 'Could not check generation status.');
+}
+
+const state=String(info.status || '').toLowerCase();
+
+if(state==='succeeded'){
+const videoUrl=getVideoUrl(info.output);
+
+if(!videoUrl){
+throw new Error('Generation completed, but no video URL was returned.');
+}
+
+result.src=videoUrl;
+result.style.display='block';
+
+try{
+await result.play();
+}catch(e){}
+
+status.textContent='Your video is ready! 🎉';
+finished=true;
+break;
+}
+
+if(state==='failed' || state==='canceled'){
+throw new Error(info.error || 'Video generation failed.');
+}
+
+status.textContent='Generating video... Status: '+(state || 'processing');
+}
+
+if(!finished){
+throw new Error('Generation is taking too long. Please check again later.');
+}
+
+}catch(error){
+status.textContent='Error: '+(error.message || 'Something went wrong. Please try again.');
+}finally{
+busy=false;
+btn.disabled=false;
+btn.textContent='Start Creating ✨';
+}
 }
 </script>
 </body>
